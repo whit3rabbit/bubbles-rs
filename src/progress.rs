@@ -439,41 +439,128 @@ pub struct FrameMsg {
     /// This ensures that frame messages are only processed by the
     /// correct progress bar when multiple bars exist in an application.
     id: i64,
-    /// Animation sequence tag to prevent stale frame messages.
+    /// Animation step this frame was requested for.
     ///
-    /// The tag is incremented each time a new animation starts,
-    /// allowing the progress bar to ignore outdated frame messages
-    /// from previous animation sequences.
+    /// The progress bar moves to the next tag each time it accepts a frame,
+    /// so any other frame requested for the same step is ignored.
     tag: i64,
 }
 
-/// Simple spring animation system (simplified version of harmonica)
-#[derive(Debug, Clone)]
+/// Damped spring, ported from harmonica's `NewSpring`/`Update`.
+///
+/// Uses the closed-form solution for one frame instead of integrating forces.
+/// It is exact for any frequency and damping, whereas a force integrator
+/// overshoots or diverges once the spring is stiff relative to the frame time.
+///
+/// Harmonica is itself a port of Ryan Juckett's damped springs, and this is an
+/// altered version of that source. The original license notice follows.
+///
+/// Copyright (c) 2008-2012 Ryan Juckett
+/// <http://www.ryanjuckett.com/>
+///
+/// This software is provided 'as-is', without any express or implied
+/// warranty. In no event will the authors be held liable for any damages
+/// arising from the use of this software.
+///
+/// Permission is granted to anyone to use this software for any purpose,
+/// including commercial applications, and to alter it and redistribute it
+/// freely, subject to the following restrictions:
+///
+/// 1. The origin of this software must not be misrepresented; you must not
+///    claim that you wrote the original software. If you use this software
+///    in a product, an acknowledgment in the product documentation would be
+///    appreciated but is not required.
+///
+/// 2. Altered source versions must be plainly marked as such, and must not be
+///    misrepresented as being the original software.
+///
+/// 3. This notice may not be removed or altered from any source
+///    distribution.
+#[derive(Debug, Clone, PartialEq)]
 struct Spring {
-    frequency: f64,
-    damping: f64,
-    fps: f64,
+    pos_pos: f64,
+    pos_vel: f64,
+    vel_pos: f64,
+    vel_vel: f64,
 }
 
 impl Spring {
+    /// `frequency` is the angular frequency (speed). `damping` is the damping
+    /// *ratio*: below 1 bounces, 1 is the fastest approach with no bounce,
+    /// above 1 is slower.
     fn new(fps: f64, frequency: f64, damping: f64) -> Self {
-        Self {
-            frequency,
-            damping,
-            fps,
+        let dt = 1.0 / fps;
+        let w = frequency.max(0.0);
+        let z = damping.max(0.0);
+
+        // No frequency means no pull towards the target.
+        if w < f64::EPSILON {
+            return Self {
+                pos_pos: 1.0,
+                pos_vel: 0.0,
+                vel_pos: 0.0,
+                vel_vel: 1.0,
+            };
+        }
+
+        if z > 1.0 + f64::EPSILON {
+            // Over-damped.
+            let za = -w * z;
+            let zb = w * (z * z - 1.0).sqrt();
+            let (z1, z2) = (za - zb, za + zb);
+            let e2 = (z2 * dt).exp();
+            let e1_over = (z1 * dt).exp() / (2.0 * zb);
+            let e2_over = e2 / (2.0 * zb);
+            Self {
+                pos_pos: e1_over * z2 - z2 * e2_over + e2,
+                pos_vel: e2_over - e1_over,
+                vel_pos: (z1 * e1_over - z2 * e2_over + e2) * z2,
+                vel_vel: z2 * e2_over - z1 * e1_over,
+            }
+        } else if z < 1.0 - f64::EPSILON {
+            // Under-damped.
+            let omega_zeta = w * z;
+            let alpha = w * (1.0 - z * z).sqrt();
+            let exp = (-omega_zeta * dt).exp();
+            let (sin, cos) = (alpha * dt).sin_cos();
+            let (exp_sin, exp_cos) = (exp * sin, exp * cos);
+            let decay = omega_zeta * exp_sin / alpha;
+            Self {
+                pos_pos: exp_cos + decay,
+                pos_vel: exp_sin / alpha,
+                vel_pos: -exp_sin * alpha - omega_zeta * decay,
+                vel_vel: exp_cos - decay,
+            }
+        } else {
+            // Critically damped.
+            let exp = (-w * dt).exp();
+            let time_exp = dt * exp;
+            let time_exp_freq = time_exp * w;
+            Self {
+                pos_pos: time_exp_freq + exp,
+                pos_vel: time_exp,
+                vel_pos: -w * time_exp_freq,
+                vel_vel: exp - time_exp_freq,
+            }
         }
     }
 
     fn update(&self, position: f64, velocity: f64, target: f64) -> (f64, f64) {
-        let dt = 1.0 / self.fps;
-        let spring_force = -self.frequency * (position - target);
-        let damping_force = -self.damping * velocity;
-        let acceleration = spring_force + damping_force;
+        let offset = position - target;
+        (
+            offset * self.pos_pos + velocity * self.pos_vel + target,
+            offset * self.vel_pos + velocity * self.vel_vel,
+        )
+    }
+}
 
-        let new_velocity = velocity + acceleration * dt;
-        let new_position = position + new_velocity * dt;
-
-        (new_position, new_velocity)
+/// Progress of 0 out of 0 is NaN. `clamp` lets NaN through and it would then
+/// spread to the position and velocity, which never recover.
+fn nan_to_zero(p: f64) -> f64 {
+    if p.is_nan() {
+        0.0
+    } else {
+        p
     }
 }
 
@@ -763,7 +850,8 @@ impl Model {
     ///
     /// # Arguments
     ///
-    /// * `p` - Progress percentage as a float (will be clamped to 0.0-1.0 range)
+    /// * `p` - Progress percentage as a float (will be clamped to 0.0-1.0 range,
+    ///   NaN counts as 0.0)
     ///
     /// # Returns
     ///
@@ -807,8 +895,14 @@ impl Model {
     /// let cmd3 = progress.set_percent(-0.2);  // Clamped to 0%
     /// ```
     pub fn set_percent(&mut self, p: f64) -> Cmd {
-        self.target_percent = p.clamp(0.0, 1.0);
-        self.tag += 1;
+        self.target_percent = nan_to_zero(p).clamp(0.0, 1.0);
+        // Go bumps the tag here, which invalidates the frame already on its
+        // way. Updates arriving faster than one frame then cancel every frame
+        // and the bar never moves, so the tag changes in update() instead.
+        //
+        // Always request a frame, even if one is pending: the caller may have
+        // dropped that command, and there is no way to know. If both arrive,
+        // the first one wins and update() rejects the other.
         self.next_frame()
     }
 
@@ -859,7 +953,7 @@ impl Model {
     /// }
     /// ```
     pub fn incr_percent(&mut self, v: f64) -> Cmd {
-        self.set_percent(self.percent() + v)
+        self.set_percent(self.percent() + nan_to_zero(v))
     }
 
     /// Decreases the progress by a specified amount and returns an animation command.
@@ -910,7 +1004,7 @@ impl Model {
     /// let cmd = upload_progress.decr_percent(0.2); // Back to 50%
     /// ```
     pub fn decr_percent(&mut self, v: f64) -> Cmd {
-        self.set_percent(self.percent() - v)
+        self.set_percent(self.percent() - nan_to_zero(v))
     }
 
     /// Processes animation messages and updates the visual progress state.
@@ -978,6 +1072,10 @@ impl Model {
             if frame_msg.id != self.id || frame_msg.tag != self.tag {
                 return std::option::Option::None;
             }
+
+            // Each step accepts one frame and requests one successor, so
+            // only a single chain of frames can ever be running.
+            self.tag += 1;
 
             // If we've more or less reached equilibrium, stop updating.
             if !self.is_animating() {
@@ -1109,6 +1207,7 @@ impl Model {
     /// println!("Tasks: {}", view); // Shows 70% progress
     /// ```
     pub fn view_as(&self, percent: f64) -> String {
+        let percent = nan_to_zero(percent);
         let percent_view = self.percentage_view(percent);
         // Use visible width (ignoring ANSI escape sequences and wide chars)
         let percent_width = lipgloss::width_visible(&percent_view) as i32;
@@ -1357,8 +1456,7 @@ mod tests {
         // Test Go's: New(WithSpringOptions(20.0, 0.8))
         let progress = new(&[with_spring_options(20.0, 0.8)]);
         assert!(progress.spring_customized);
-        assert_eq!(progress.spring.frequency, 20.0);
-        assert_eq!(progress.spring.damping, 0.8);
+        assert_eq!(progress.spring, Spring::new(FPS as f64, 20.0, 0.8));
     }
 
     #[test]
@@ -1409,10 +1507,10 @@ mod tests {
         std::mem::drop(progress.set_percent(0.5)); // Normal value
         assert_eq!(progress.percent(), 0.5);
 
-        // Should increment tag
+        // Should keep the tag, so a frame already on its way stays valid
         let original_tag = progress.tag;
         std::mem::drop(progress.set_percent(0.6));
-        assert_eq!(progress.tag, original_tag + 1);
+        assert_eq!(progress.tag, original_tag);
     }
 
     #[test]
@@ -1449,9 +1547,7 @@ mod tests {
         let mut progress = new(&[]);
         progress.set_spring_options(25.0, 1.5);
 
-        assert_eq!(progress.spring.frequency, 25.0);
-        assert_eq!(progress.spring.damping, 1.5);
-        assert_eq!(progress.spring.fps, FPS as f64);
+        assert_eq!(progress.spring, Spring::new(FPS as f64, 25.0, 1.5));
     }
 
     #[test]
@@ -1576,6 +1672,253 @@ mod tests {
         // Should move towards target (1.0) from 0.0
         assert!(new_pos > 0.0);
         assert!(new_pos < 1.0); // Shouldn't overshoot immediately
+    }
+
+    /// Runs the real `Model::update` loop until it stops asking for frames.
+    /// Returns (frames, lowest shown, highest shown, shown after 5 frames).
+    fn animate(options: (f64, f64), from: f64, to: f64) -> (usize, f64, f64, f64) {
+        let mut progress = new(&[with_spring_options(options.0, options.1)]);
+        progress.percent_shown = from;
+        std::mem::drop(progress.set_percent(to));
+
+        let (mut frames, mut min, mut max, mut fifth) = (0, from, from, from);
+        while progress.is_animating() {
+            assert!(frames < 10_000, "{options:?} {from}->{to} never settles");
+            let frame = FrameMsg {
+                id: progress.id,
+                tag: progress.tag,
+            };
+            std::mem::drop(progress.update(Box::new(frame)));
+            frames += 1;
+            min = min.min(progress.percent_shown);
+            max = max.max(progress.percent_shown);
+            if frames == 5 {
+                fifth = progress.percent_shown;
+            }
+        }
+        (frames, min, max, fifth)
+    }
+
+    #[test]
+    fn test_spring_matches_harmonica() {
+        // Expected values were printed by the Go library (harmonica.NewSpring
+        // with FPS(60)), so this pins parity with the original animation. The
+        // cases cover critical, under- and over-damped springs.
+        #[rustfmt::skip]
+        let cases = [
+            ((18.0, 1.0),   0.0, 0.5, 30,   0.0,      0.499383, 0.221087290),
+            ((18.0, 1.0),   0.0, 1.0, 33,   0.0,      0.999453, 0.442174580),
+            ((18.0, 1.0),   1.0, 0.0, 31,   0.000942, 1.0,      0.557825420),
+            ((20.0, 0.8),   0.0, 0.5, 25,   0.0,      0.507548, 0.280916021),
+            ((18.0, 2.0),   0.0, 0.5, 79,   0.0,      0.499059, 0.139752527),
+            ((100.0, 1.0),  0.0, 0.5, 7,    0.0,      0.499946, 0.498878275),
+            ((18.0, 200.0), 0.0, 0.5, 8287, 0.0,      0.499001, 0.001868387),
+        ];
+        for (options, from, to, frames, min, max, fifth) in cases {
+            let got = animate(options, from, to);
+            let case = format!("{options:?} {from}->{to}: {got:?}");
+            assert_eq!(got.0, frames, "{case}");
+            assert!((got.1 - min).abs() < 1e-5, "{case}");
+            assert!((got.2 - max).abs() < 1e-5, "{case}");
+            assert!((got.3 - fifth).abs() < 1e-6, "{case}");
+        }
+    }
+
+    #[test]
+    fn test_spring_without_frequency_stays_put() {
+        // harmonica clamps negatives to zero, and zero frequency is identity.
+        for frequency in [0.0, -5.0] {
+            let spring = Spring::new(60.0, frequency, 1.0);
+            assert_eq!(spring.update(0.25, 0.0, 1.0), (0.25, 0.0));
+        }
+    }
+
+    #[test]
+    fn test_view_as_nan_shows_zero() {
+        let progress = new(&[]);
+        assert_eq!(progress.view_as(f64::NAN), progress.view_as(0.0));
+    }
+
+    #[test]
+    fn test_set_percent_nan_is_zero() {
+        let mut progress = new(&[]);
+        std::mem::drop(progress.set_percent(f64::NAN));
+        assert_eq!(progress.percent(), 0.0);
+        assert!(!progress.is_animating());
+    }
+
+    #[test]
+    fn test_bar_recovers_after_nan() {
+        // 0 of 0 bytes is NaN. It used to stick: every later value kept
+        // showing "NaN%" and frames were requested forever.
+        let mut progress = new(&[]);
+        let step = |progress: &mut Model| {
+            let frame = FrameMsg {
+                id: progress.id,
+                tag: progress.tag,
+            };
+            std::mem::drop(progress.update(Box::new(frame)));
+        };
+        std::mem::drop(progress.set_percent(f64::NAN));
+        step(&mut progress);
+
+        std::mem::drop(progress.set_percent(0.5));
+        for _ in 0..100 {
+            step(&mut progress);
+        }
+        assert!(!progress.is_animating());
+        assert!((progress.percent_shown - 0.5).abs() < 0.001);
+        assert!(progress.view().contains("50%"));
+
+        // A NaN amount is a zero amount, so it must not reset the bar.
+        std::mem::drop(progress.incr_percent(f64::NAN));
+        assert_eq!(progress.percent(), 0.5);
+        std::mem::drop(progress.decr_percent(f64::NAN));
+        assert_eq!(progress.percent(), 0.5);
+    }
+
+    /// Calls `set_percent` every `interval_ms` for 300ms, then lets the bar
+    /// settle, running commands the way the runtime does: spawned, with their
+    /// messages coming back over a channel.
+    async fn drive_with_frequent_updates(interval_ms: u64) {
+        fn spawn(tx: &tokio::sync::mpsc::UnboundedSender<Msg>, cmd: Cmd) {
+            let tx = tx.clone();
+            tokio::spawn(async move {
+                if let Some(msg) = cmd.await {
+                    let _ = tx.send(msg);
+                }
+            });
+        }
+
+        const LAST_UPDATE: Duration = Duration::from_millis(300);
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut progress = new(&[]);
+        let mut updates = tokio::time::interval(Duration::from_millis(interval_ms));
+        let start = std::time::Instant::now();
+        let mut updating = true;
+        let mut shown_while_updating = 0.0;
+        let mut steps = 0;
+
+        while updating || progress.is_animating() {
+            assert!(
+                start.elapsed() < Duration::from_secs(20),
+                "{interval_ms}ms: stalled at {}",
+                progress.percent_shown
+            );
+            tokio::select! {
+                _ = updates.tick(), if updating => {
+                    let done = start.elapsed().as_secs_f64() / LAST_UPDATE.as_secs_f64();
+                    updating = done < 1.0;
+                    shown_while_updating = progress.percent_shown;
+                    let cmd = progress.set_percent(done * 0.8);
+                    spawn(&tx, cmd);
+                }
+                Some(msg) = rx.recv() => {
+                    let before = progress.percent_shown;
+                    if let Some(cmd) = progress.update(msg) {
+                        spawn(&tx, cmd);
+                    }
+                    if progress.percent_shown != before {
+                        steps += 1;
+                    }
+                }
+                _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+            }
+        }
+
+        assert!(
+            shown_while_updating > 0.1,
+            "{interval_ms}ms: frozen at {shown_while_updating} during updates"
+        );
+        assert!((progress.percent_shown - progress.percent()).abs() < 0.001);
+        // Timers never fire early, so one chain cannot beat the frame rate
+        // however loaded the machine is. A second chain would.
+        let max_steps = (start.elapsed().as_secs_f64() * FPS as f64) as usize + 1;
+        assert!(
+            steps <= max_steps,
+            "{interval_ms}ms: {steps} steps, one chain allows {max_steps}"
+        );
+    }
+
+    // From several updates per frame to about one per frame.
+    #[tokio::test]
+    async fn test_updates_every_5ms_do_not_freeze_the_bar() {
+        drive_with_frequent_updates(5).await;
+    }
+
+    #[tokio::test]
+    async fn test_updates_every_10ms_do_not_freeze_the_bar() {
+        drive_with_frequent_updates(10).await;
+    }
+
+    #[tokio::test]
+    async fn test_updates_every_16ms_do_not_freeze_the_bar() {
+        drive_with_frequent_updates(16).await;
+    }
+
+    #[tokio::test]
+    async fn test_updates_every_17ms_do_not_freeze_the_bar() {
+        drive_with_frequent_updates(17).await;
+    }
+
+    #[tokio::test]
+    async fn test_only_one_frame_chain_survives() {
+        let mut progress = new(&[]);
+        let mut pending = vec![progress.set_percent(0.2)];
+        for round in 0..5 {
+            // Pile more updates on top of whatever is already pending.
+            for i in 0..4 {
+                pending.push(progress.set_percent(0.3 + 0.1 * i as f64));
+            }
+            let mut next = Vec::new();
+            for cmd in pending {
+                let frame = cmd.await.expect("a frame");
+                next.extend(progress.update(frame));
+            }
+            assert_eq!(next.len(), 1, "round {round}");
+            pending = next;
+        }
+    }
+
+    #[tokio::test]
+    async fn test_dropped_command_does_not_stall_the_bar() {
+        // Dropped before the next update.
+        let mut progress = new(&[]);
+        std::mem::drop(progress.set_percent(0.3));
+        let frame = progress.set_percent(0.5).await.expect("a frame");
+        assert!(progress.update(frame).is_some());
+        assert!(progress.percent_shown > 0.0);
+
+        // Dropped after the next update, so nothing could tell at call time
+        // that the first command would never run.
+        let mut progress = new(&[]);
+        let first = progress.set_percent(0.3);
+        let second = progress.set_percent(0.5);
+        std::mem::drop(first);
+        let frame = second.await.expect("a frame");
+
+        // Dropped in the middle of the animation.
+        std::mem::drop(progress.update(frame).expect("next frame"));
+        let shown = progress.percent_shown;
+        assert!(shown > 0.0);
+        let frame = progress.set_percent(0.6).await.expect("a frame");
+        assert!(progress.update(frame).is_some());
+        assert!(progress.percent_shown > shown);
+    }
+
+    #[test]
+    fn test_used_frame_is_rejected() {
+        let mut progress = new(&[]);
+        std::mem::drop(progress.set_percent(0.5));
+        let frame = FrameMsg {
+            id: progress.id,
+            tag: progress.tag,
+        };
+        assert!(progress.update(Box::new(frame.clone())).is_some());
+
+        let shown = progress.percent_shown;
+        assert!(progress.update(Box::new(frame)).is_none());
+        assert_eq!(progress.percent_shown, shown);
     }
 
     #[test]
