@@ -704,7 +704,7 @@ mod textinput_tests {
 
         #[test]
         fn test_placeholder_styling_preserved() {
-            use lipgloss_extras::prelude::*;
+            use lipgloss_extras::lipgloss::{Color, Style};
 
             let mut input = new();
             input.set_placeholder("Styled");
