@@ -13,9 +13,9 @@ Add `bubbletea-widgets` to your `Cargo.toml` dependencies. You will also need `b
 
 ```toml
 [dependencies]
-bubbletea-rs = "0.0.7"
-bubbletea-widgets = "0.1.11"
-lipgloss-extras = { version = "0.0.8", features = ["full"] }
+bubbletea-rs = "0.1.0"
+bubbletea-widgets = "0.2.0"
+lipgloss-extras = { version = "0.1.2", features = ["full"] }
 ```
 
 > **Note**: This repository is named `bubbles-rs` for historical reasons, but the package name on crates.io is `bubbletea-widgets`. The original `bubbles-rs` name was already taken by another TUI framework. Always use `bubbletea-widgets` when adding this crate to your dependencies.

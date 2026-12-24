@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Changed
 - Requires `bubbletea-rs` 0.1
 - `progress`: bars no longer bounce by default, and `with_spring_options()` values move as they do in Go. A damping of 1.5, for example, now approaches slowly instead of bouncing

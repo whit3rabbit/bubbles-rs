@@ -1,6 +1,6 @@
 [package]
 name = "bubbletea-widgets"
-version = "0.1.12"
+version = "0.2.0"
 edition = "2021"
 description = "A collection of reusable TUI components for building terminal applications with bubbletea-rs"
 license = "MIT"
@@ -19,7 +19,7 @@ features = []
 no-default-features = true
 
 [dependencies]
-bubbletea-rs = "0.0.9"
+bubbletea-rs = "0.1.0"
 lipgloss-extras = { version = "0.1.1", features = ["full"] }
 crossterm = "0.29"
 unicode-width = "0.2"

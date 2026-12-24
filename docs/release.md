@@ -1,13 +1,13 @@
 # Releasing
 
-`bubbletea-widgets` and `bubbletea-rs` are released together, in a fixed order.
-The full procedure, including what to do when a release fails, is in
+`bubbletea-widgets` is released last, after `lipgloss-rs` and `bubbletea-rs`. The
+full procedure, including what to do when a release fails, is in
 [bubbletea-rs/docs/release.md](https://github.com/whit3rabbit/bubbletea-rs/blob/main/docs/release.md).
 
 For this repository:
 
-1. If `bubbletea-rs` has a new minor version, wait until it is on crates.io. This
-   crate cannot be published before it:
+1. If `bubbletea-rs` or `lipgloss-extras` has a new minor version, wait until it is
+   on crates.io. This crate cannot be published before it:
 
    ```bash
    curl -s https://index.crates.io/bu/bb/bubbletea-rs | tail -1 | grep -o '"vers":"[^"]*"'

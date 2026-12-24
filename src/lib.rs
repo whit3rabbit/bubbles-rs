@@ -131,9 +131,9 @@
 //!
 //! ```toml
 //! [dependencies]
-//! bubbletea-widgets = "0.1.0"
-//! bubbletea-rs = "0.0.7"
-//! crossterm = "0.27"
+//! bubbletea-widgets = "0.2.0"
+//! bubbletea-rs = "0.1.0"
+//! crossterm = "0.29"
 //! ```
 //!
 //! For convenience, you can import the prelude:
