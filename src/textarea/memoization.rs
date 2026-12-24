@@ -1,13 +1,10 @@
 //! Memoization utilities for the textarea component.
 //!
-//! This module contains a simple, hash-keyed cache for memoizing soft-wrapped
-//! lines. The `MemoizedWrap` struct provides the wrapping entrypoint used by
-//! `textarea::Model` to compute visual sub-lines for a given logical line and
-//! width. Results are cached to avoid repeated recomputation while navigating.
-//!
-//! The generic `MemoCache` is a small LRU cache, provided for parity with the
-//! upstream design. The current `MemoizedWrap` uses an internal `HashMap` and
-//! fixed capacity to keep the implementation straightforward.
+//! This module contains a bounded, hash-keyed LRU cache for memoizing
+//! soft-wrapped lines. The `MemoizedWrap` struct provides the wrapping
+//! entrypoint used by `textarea::Model` to compute visual sub-lines for a given
+//! logical line and width. Results are cached to avoid repeated recomputation
+//! while navigating without growing memory without bound in long-running TUIs.
 
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
@@ -21,15 +18,18 @@ pub trait Hasher {
     fn hash_key(&self) -> String;
 }
 
-/// Entry in the memoization cache
+/// Entry in the memoization cache.
 #[derive(Debug, Clone)]
 struct CacheEntry<T> {
     value: T,
-    access_order: usize,
+    access_order: u64,
 }
 
-/// Generic memoization cache with LRU eviction policy.
-/// This is a direct port of Go's MemoCache with generics.
+/// Generic memoization cache with O(1) amortized LRU eviction policy.
+///
+/// Uses lazy deletion in `eviction_queue`: hits and updates append a new
+/// `(key, access_order)` token instead of scanning and removing old tokens, and
+/// stale entries are discarded on eviction or periodic compaction.
 #[derive(Debug)]
 pub struct MemoCache<H, T>
 where
@@ -38,8 +38,8 @@ where
 {
     capacity: usize,
     cache: HashMap<String, CacheEntry<T>>,
-    access_counter: usize,
-    eviction_queue: VecDeque<String>,
+    access_counter: u64,
+    eviction_queue: VecDeque<(String, u64)>,
     _phantom: PhantomData<H>,
 }
 
@@ -48,7 +48,7 @@ where
     H: Hasher + Clone,
     T: Clone,
 {
-    /// Create a new memoization cache with the given capacity
+    /// Create a new memoization cache with the given capacity.
     pub fn new(capacity: usize) -> Self {
         Self {
             capacity,
@@ -59,93 +59,116 @@ where
         }
     }
 
-    /// Get the capacity of the cache
+    /// Get the capacity of the cache.
     pub fn capacity(&self) -> usize {
         self.capacity
     }
 
-    /// Get the current size of the cache
+    /// Get the current size of the cache.
     pub fn size(&self) -> usize {
         self.cache.len()
     }
 
-    /// Get a value from the cache
+    /// Get a value from the cache.
     pub fn get(&mut self, hashable: &H) -> Option<T> {
+        if self.capacity == 0 {
+            return None;
+        }
+        let key = hashable.hash_key();
+
+        let (value, order) = {
+            let entry = self.cache.get_mut(&key)?;
+            self.access_counter = self.access_counter.wrapping_add(1);
+            let order = self.access_counter;
+            entry.access_order = order;
+            (entry.value.clone(), order)
+        };
+
+        self.eviction_queue.push_back((key, order));
+        self.maybe_compact_queue();
+        Some(value)
+    }
+
+    /// Set a value in the cache.
+    pub fn set(&mut self, hashable: &H, value: T) {
+        if self.capacity == 0 {
+            return;
+        }
         let key = hashable.hash_key();
 
         if let Some(entry) = self.cache.get_mut(&key) {
-            // Update access order for LRU
-            self.access_counter += 1;
-            entry.access_order = self.access_counter;
-
-            // Move to front in eviction queue
-            if let Some(pos) = self.eviction_queue.iter().position(|x| x == &key) {
-                self.eviction_queue.remove(pos);
-            }
-            self.eviction_queue.push_front(key);
-
-            Some(entry.value.clone())
-        } else {
-            None
-        }
-    }
-
-    /// Set a value in the cache
-    pub fn set(&mut self, hashable: &H, value: T) {
-        let key = hashable.hash_key();
-
-        // If key already exists, update it
-        if self.cache.contains_key(&key) {
-            self.access_counter += 1;
-            self.cache.insert(
-                key.clone(),
-                CacheEntry {
-                    value,
-                    access_order: self.access_counter,
-                },
-            );
-
-            // Move to front
-            if let Some(pos) = self.eviction_queue.iter().position(|x| x == &key) {
-                self.eviction_queue.remove(pos);
-            }
-            self.eviction_queue.push_front(key);
+            self.access_counter = self.access_counter.wrapping_add(1);
+            let order = self.access_counter;
+            entry.value = value;
+            entry.access_order = order;
+            self.eviction_queue.push_back((key, order));
+            self.maybe_compact_queue();
             return;
         }
 
-        // Check if we need to evict
-        if self.cache.len() >= self.capacity {
-            self.evict_lru();
+        while self.cache.len() >= self.capacity {
+            if !self.evict_lru() {
+                break;
+            }
         }
 
-        // Add new entry
-        self.access_counter += 1;
+        self.access_counter = self.access_counter.wrapping_add(1);
+        let order = self.access_counter;
         self.cache.insert(
             key.clone(),
             CacheEntry {
                 value,
-                access_order: self.access_counter,
+                access_order: order,
             },
         );
-        self.eviction_queue.push_front(key);
+        self.eviction_queue.push_back((key, order));
+        self.maybe_compact_queue();
     }
 
-    /// Evict the least recently used item
-    fn evict_lru(&mut self) {
-        if let Some(lru_key) = self.eviction_queue.pop_back() {
-            self.cache.remove(&lru_key);
+    /// Evict the least recently used live item. Returns `false` if the queue is empty.
+    fn evict_lru(&mut self) -> bool {
+        while let Some((lru_key, ord)) = self.eviction_queue.pop_front() {
+            if self
+                .cache
+                .get(&lru_key)
+                .is_some_and(|e| e.access_order == ord)
+            {
+                self.cache.remove(&lru_key);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Discard stale tokens when the lazy-deletion queue grows beyond 2x capacity.
+    fn maybe_compact_queue(&mut self) {
+        let limit = self.capacity.saturating_mul(2).max(16);
+        if self.eviction_queue.len() <= limit {
+            return;
+        }
+        let cache = &self.cache;
+        self.eviction_queue
+            .retain(|(k, ord)| cache.get(k).is_some_and(|e| e.access_order == *ord));
+        if self.eviction_queue.capacity() > limit.saturating_mul(2) {
+            self.eviction_queue.shrink_to(limit);
         }
     }
 
-    /// Clear the cache
+    /// Clear the cache.
     pub fn clear(&mut self) {
         self.cache.clear();
         self.eviction_queue.clear();
         self.access_counter = 0;
+        if self.cache.capacity() > 256 {
+            self.cache.shrink_to_fit();
+        }
+        if self.eviction_queue.capacity() > 256 {
+            self.eviction_queue.shrink_to_fit();
+        }
     }
 }
 
-/// Line input for text wrapping, implementing Hasher trait
+/// Line input for text wrapping, implementing Hasher trait.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Line {
     /// Characters comprising the line to wrap.
@@ -165,43 +188,45 @@ impl Hasher for Line {
     }
 }
 
-/// Memoized text wrapping functionality
+/// Default maximum number of cached wrapped lines.
+const DEFAULT_WRAP_CACHE_CAPACITY: usize = 10_000;
+
+/// Bounded, LRU-evicting memoized text wrapping cache.
 #[derive(Debug)]
 pub struct MemoizedWrap {
-    cache: HashMap<String, Vec<Vec<char>>>,
+    cache: MemoCache<Line, Vec<Vec<char>>>,
 }
 
 impl MemoizedWrap {
-    /// Create a new memoized wrapper with default capacity
+    /// Create a new memoized wrapper with default capacity.
     pub fn new() -> Self {
-        Self::with_capacity(10000) // Match Go's maxLines constant
+        Self::with_capacity(DEFAULT_WRAP_CACHE_CAPACITY)
     }
 
-    /// Create a new memoized wrapper with specified capacity
-    pub fn with_capacity(_capacity: usize) -> Self {
+    /// Create a new memoized wrapper with specified capacity.
+    pub fn with_capacity(capacity: usize) -> Self {
         Self {
-            cache: HashMap::new(),
+            cache: MemoCache::new(capacity),
         }
     }
 
-    /// Get memoized wrapped text
+    /// Get memoized wrapped text.
     pub fn wrap(&mut self, runes: &[char], width: usize) -> Vec<Vec<char>> {
         let line = Line {
             runes: runes.to_vec(),
             width,
         };
 
-        let key = line.hash_key();
-        if let Some(cached) = self.cache.get(&key) {
-            return cached.clone();
+        if let Some(cached) = self.cache.get(&line) {
+            return cached;
         }
 
         let wrapped = self.do_wrap(runes, width);
-        self.cache.insert(key, wrapped.clone());
+        self.cache.set(&line, wrapped.clone());
         wrapped
     }
 
-    /// Wrap text lines (port of Go wrap function)
+    /// Wrap text lines (port of Go wrap function).
     fn do_wrap(&self, runes: &[char], width: usize) -> Vec<Vec<char>> {
         let mut lines = vec![Vec::new()];
         let mut word = Vec::new();
@@ -272,26 +297,26 @@ impl MemoizedWrap {
         lines
     }
 
-    /// Calculate the display width of a line
+    /// Calculate the display width of a line.
     fn line_width(&self, line: &[char]) -> usize {
         line.iter()
             .map(|&ch| UnicodeWidthChar::width(ch).unwrap_or(0))
             .sum()
     }
 
-    /// Clear the memoization cache
+    /// Clear the memoization cache.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
     }
 
-    /// Get cache capacity
+    /// Get cache capacity.
     pub fn capacity(&self) -> usize {
-        10000 // Fixed capacity
+        self.cache.capacity()
     }
 
-    /// Get current cache size
+    /// Get current cache size.
     pub fn size(&self) -> usize {
-        self.cache.len()
+        self.cache.size()
     }
 }
 
@@ -303,7 +328,69 @@ impl Default for MemoizedWrap {
 
 impl Clone for MemoizedWrap {
     fn clone(&self) -> Self {
-        // Create a new cache since MemoCache doesn't implement Clone
+        // Create an empty cache with the same capacity.
         Self::with_capacity(self.capacity())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Clone)]
+    struct TestKey(&'static str);
+
+    impl Hasher for TestKey {
+        fn hash_key(&self) -> String {
+            self.0.to_string()
+        }
+    }
+
+    #[test]
+    fn memoized_wrap_respects_capacity_and_evicts() {
+        let mut wrap = MemoizedWrap::with_capacity(32);
+        assert_eq!(wrap.capacity(), 32);
+
+        for i in 0..500 {
+            let text: Vec<char> = format!("line number {i} with some words").chars().collect();
+            let _ = wrap.wrap(&text, 20);
+        }
+
+        assert_eq!(wrap.size(), 32);
+        assert_eq!(wrap.capacity(), 32);
+
+        wrap.clear_cache();
+        assert_eq!(wrap.size(), 0);
+    }
+
+    #[test]
+    fn memoized_wrap_zero_capacity_does_not_retain_entries() {
+        let mut wrap = MemoizedWrap::with_capacity(0);
+        assert_eq!(wrap.capacity(), 0);
+
+        let text: Vec<char> = "hello world".chars().collect();
+        let out = wrap.wrap(&text, 20);
+        assert!(!out.is_empty());
+        assert_eq!(wrap.size(), 0);
+    }
+
+    #[test]
+    fn memo_cache_lru_order_and_queue_compaction() {
+        let mut cache = MemoCache::new(2);
+        cache.set(&TestKey("a"), 1);
+        cache.set(&TestKey("b"), 2);
+
+        // Repeatedly hit "a" so it becomes MRU and triggers queue compaction.
+        for _ in 0..100 {
+            assert_eq!(cache.get(&TestKey("a")), Some(1));
+        }
+        assert!(cache.eviction_queue.len() <= 16);
+
+        // Inserting "c" must evict "b" (LRU), not "a".
+        cache.set(&TestKey("c"), 3);
+        assert_eq!(cache.size(), 2);
+        assert_eq!(cache.get(&TestKey("b")), None);
+        assert_eq!(cache.get(&TestKey("a")), Some(1));
+        assert_eq!(cache.get(&TestKey("c")), Some(3));
     }
 }

@@ -147,7 +147,10 @@ const FILE_SIZE_WIDTH: usize = 7;
 #[allow(dead_code)]
 const PADDING_LEFT: usize = 2;
 
-/// A simple stack implementation for managing navigation history.
+/// Maximum navigation history depth kept by `Stack` to bound memory on symlink cycles.
+const MAX_NAV_STACK_DEPTH: usize = 1024;
+
+/// A bounded stack implementation for managing navigation history.
 ///
 /// This stack is used internally to remember cursor positions and viewport
 /// state when navigating into subdirectories, allowing the filepicker to
@@ -163,20 +166,25 @@ const PADDING_LEFT: usize = 2;
 /// ```
 #[derive(Debug, Clone, Default)]
 struct Stack {
-    items: Vec<usize>,
+    items: std::collections::VecDeque<usize>,
 }
 
 impl Stack {
     fn new() -> Self {
-        Self { items: Vec::new() }
+        Self {
+            items: std::collections::VecDeque::new(),
+        }
     }
 
     fn push(&mut self, item: usize) {
-        self.items.push(item);
+        if self.items.len() >= MAX_NAV_STACK_DEPTH {
+            self.items.pop_front();
+        }
+        self.items.push_back(item);
     }
 
     fn pop(&mut self) -> Option<usize> {
-        self.items.pop()
+        self.items.pop_back()
     }
 
     #[allow(dead_code)]
@@ -1466,5 +1474,22 @@ mod tests {
         assert_eq!(names, vec![".hidden.txt", "visible.txt"]);
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_navigation_stack_is_bounded() {
+        let mut stack = Stack::new();
+        let total = MAX_NAV_STACK_DEPTH + 100;
+        for i in 0..total {
+            stack.push(i);
+        }
+
+        assert_eq!(stack.len(), MAX_NAV_STACK_DEPTH);
+        assert_eq!(stack.pop(), Some(total - 1));
+        while stack.len() > 1 {
+            stack.pop();
+        }
+        assert_eq!(stack.pop(), Some(100));
+        assert!(stack.is_empty());
     }
 }

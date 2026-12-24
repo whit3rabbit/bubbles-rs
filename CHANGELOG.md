@@ -20,6 +20,8 @@ All notable changes to this project will be documented in this file.
 - `filepicker`: `read_dir_cmd()` now respects `show_hidden` (and uses cross-platform `is_hidden()`)
 - `filepicker` example: configured `current_directory` before scheduling a single `read_dir_cmd()` instead of racing CWD and `HOME` reads
 - `textarea`: prevented potential `usize` underflow when pasting beyond `MAX_LINES`
+- `textarea`: fixed unbounded memory leak in `MemoizedWrap` by backing it with a capacity-enforcing O(1) amortized LRU `MemoCache` (including `capacity == 0` guard and queue compaction)
+- `filepicker`: bounded internal navigation history stacks (`MAX_NAV_STACK_DEPTH = 1024`) to prevent unbounded growth on symlink cycles
 - Cleared all clippy warnings across `list`, `textarea`, and `timer`
 
 ## [0.2.0] - 2026-12-23

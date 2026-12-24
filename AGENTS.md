@@ -91,6 +91,13 @@ Components implement the `Component` trait (defined in `src/lib.rs`) for focus m
 - Use `std::sync::LazyLock` instead of `once_cell`.
 - Use `lipgloss-extras` with `default-features = false, features = ["tables"]` unless another extra is actually needed.
 
+## Long-Running Memory & Gotchas
+
+- **Bound memoization caches**: `textarea::memoization::MemoizedWrap` wraps `MemoCache`, which enforces capacity via O(1) amortized lazy-deletion LRU and guards `capacity == 0`. Never replace it with an unbounded `HashMap`, because every edit and terminal resize generates new keys.
+- **Cap navigation stacks**: `filepicker::Stack` uses a `VecDeque` capped at `MAX_NAV_STACK_DEPTH = 1024` so navigating symlink cycles cannot grow history indefinitely.
+- **Use single-shot `tick()` in widgets**: `cursor`, `spinner`, `timer`, `stopwatch`, and `progress` re-arm single-shot `tick()` commands and filter stale ticks via `id` + 64-bit `tag`. Do not call `every()` on repeated updates.
+- **Opt-in clipboard (`arboard`)**: `default = []`; `clipboard-support` pulls in `arboard` with `default-features = false` (replacing unmaintained `clipboard 0.5` / vulnerable `xcb 0.8.2`).
+
 ## Releasing
 
 Read `docs/release.md` before bumping a version. The full procedure is in `../bubbletea-rs/docs/release.md`.
