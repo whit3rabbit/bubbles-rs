@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Reduced normal dependencies by removing unused `crossterm`, `once_cell`, `unicode-segmentation`, `strip-ansi-escapes`, and `libc` direct dependencies
+- Switched `lipgloss-extras` to `0.1.2` with `default-features = false, features = ["tables"]`
+- Made `clipboard-support` opt-in (`default = []`) and replaced unmaintained `clipboard 0.5` (which pulled in vulnerable `xcb 0.8.2`, `RUSTSEC-2021-0019` / `RUSTSEC-2022-0056`) with `arboard 3.7` (`default-features = false`)
+- Replaced `once_cell::sync::Lazy` with `std::sync::LazyLock` in `spinner`
+- Replaced `crossterm::event::{KeyCode, KeyModifiers}` imports and doctests with `bubbletea_rs::{KeyCode, KeyModifiers}`
+- Replaced immediate `tick(Duration::from_nanos(1))` / `tick(Duration::from_millis(0))` / `tick(Duration::from_millis(1))` hacks with `bubbletea_rs::msg()` / `bubbletea_rs::cmd()` across `cursor`, `timer`, `stopwatch`, `filepicker`, `textinput`, and `textarea`
+- Narrowed `dev-dependencies` `tokio` features to `["rt", "macros", "sync", "time"]` and moved `libc` to Unix `dev-dependencies`
+- Updated `examples/filepicker` and `examples/list-default` to drop unused dependencies, use `bubbletea_rs` key types, avoid obsolete `InitRenderMsg`/`crossterm::terminal::size()`, and keep the `filepicker` header visible at 80×24
+- Replaced stale `CLAUDE.md` with `AGENTS.md`, added `.mcp.json` and `tui-test.config.json` for `tui-testing-mcp`, and added `tests/examples_smoke.rs` PTY smoke tests
+
+### Fixed
+- `filepicker`: added space separation between permissions and right-aligned file sizes on both selected and non-selected rows, and right-aligned `Styles::file_size` to match its documentation
+- `filepicker`: `read_dir_cmd()` now respects `show_hidden` (and uses cross-platform `is_hidden()`)
+- `filepicker` example: configured `current_directory` before scheduling a single `read_dir_cmd()` instead of racing CWD and `HOME` reads
+- `textarea`: prevented potential `usize` underflow when pasting beyond `MAX_LINES`
+- Cleared all clippy warnings across `list`, `textarea`, and `timer`
+
 ## [0.2.0] - 2026-12-23
 
 ### Changed

@@ -198,7 +198,7 @@ pub trait ItemDelegate<I: Item> {
     /// ```
     /// # use bubbletea_widgets::list::{Item, ItemDelegate, Model};
     /// # use bubbletea_rs::{Cmd, Msg, KeyMsg};
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// struct InteractiveDelegate;
     ///
     /// impl<I: Item> ItemDelegate<I> for InteractiveDelegate {

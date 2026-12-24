@@ -226,8 +226,8 @@ pub use types::{FilterState, FilterStateInfo, Item, ItemDelegate};
 pub use defaultitem::{DefaultDelegate, DefaultItem, DefaultItemStyles};
 
 use crate::{help, key};
+use bubbletea_rs::KeyCode;
 use bubbletea_rs::{Cmd, KeyMsg, Model as BubbleTeaModel, Msg};
-use crossterm::event::KeyCode;
 
 // Help integration - provides contextual key bindings based on current state
 impl<I: Item> help::KeyMap for Model<I> {
@@ -349,7 +349,7 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
         if self.filter_state == FilterState::Filtering {
             if let Some(key_msg) = msg.downcast_ref::<KeyMsg>() {
                 match key_msg.key {
-                    crossterm::event::KeyCode::Esc => {
+                    KeyCode::Esc => {
                         self.filter_state = if self.filtered_items.is_empty() {
                             FilterState::Unfiltered
                         } else {
@@ -358,13 +358,13 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
                         self.filter_input.blur();
                         return None;
                     }
-                    crossterm::event::KeyCode::Enter => {
+                    KeyCode::Enter => {
                         self.apply_filter();
                         self.filter_state = FilterState::FilterApplied;
                         self.filter_input.blur();
                         return None;
                     }
-                    crossterm::event::KeyCode::Char(c) => {
+                    KeyCode::Char(c) => {
                         // Forward character input to the textinput component for proper handling.
                         // Creating a new KeyMsg preserves the original event context while ensuring
                         // the textinput receives all necessary information for features like cursor
@@ -376,7 +376,7 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
                         self.filter_input.update(textinput_msg);
                         self.apply_filter();
                     }
-                    crossterm::event::KeyCode::Backspace => {
+                    KeyCode::Backspace => {
                         // Forward backspace events to textinput for complete input handling.
                         // The textinput component manages cursor positioning, selection deletion,
                         // and other editing features that require coordinated state management.
@@ -388,20 +388,20 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
                         self.apply_filter();
                     }
                     // Handle cursor movement within filter input
-                    crossterm::event::KeyCode::Left => {
+                    KeyCode::Left => {
                         let pos = self.filter_input.position();
                         if pos > 0 {
                             self.filter_input.set_cursor(pos - 1);
                         }
                     }
-                    crossterm::event::KeyCode::Right => {
+                    KeyCode::Right => {
                         let pos = self.filter_input.position();
                         self.filter_input.set_cursor(pos + 1);
                     }
-                    crossterm::event::KeyCode::Home => {
+                    KeyCode::Home => {
                         self.filter_input.cursor_start();
                     }
-                    crossterm::event::KeyCode::End => {
+                    KeyCode::End => {
                         self.filter_input.cursor_end();
                     }
                     _ => {}
@@ -474,16 +474,14 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
                 self.update_pagination(); // Recalculate layout since help height changes
             } else if self.keymap.quit.matches(key_msg) {
                 return Some(bubbletea_rs::quit());
-            } else if key_msg.key == crossterm::event::KeyCode::Enter {
+            } else if key_msg.key == KeyCode::Enter {
                 // Handle item selection
                 if let Some(selected_item) = self.selected_item() {
                     // Get the original index for the delegate callback
                     let original_index = if self.filter_state == FilterState::Unfiltered {
                         self.cursor
-                    } else if let Some(filtered_item) = self.filtered_items.get(self.cursor) {
-                        filtered_item.index
                     } else {
-                        return None;
+                        self.filtered_items.get(self.cursor)?.index
                     };
 
                     // Call the delegate's on_select callback
@@ -497,8 +495,8 @@ impl<I: Item + Send + Sync + 'static> BubbleTeaModel for Model<I> {
             // This calculation determines which "page" the cursor is on based on
             // items per page, ensuring the pagination indicator (dots) accurately
             // reflects the user's position in the list.
-            if self.per_page > 0 {
-                self.paginator.page = self.cursor / self.per_page;
+            if let Some(page) = self.cursor.checked_div(self.per_page) {
+                self.paginator.page = page;
             }
         }
         None

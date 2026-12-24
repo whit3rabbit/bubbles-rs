@@ -4,7 +4,7 @@ use super::model::{paste, Model};
 use super::types::{EchoMode, PasteErrMsg, PasteMsg, ValidateFunc};
 use crate::Component;
 use bubbletea_rs::{Cmd, KeyMsg, Msg};
-use crossterm::event::{KeyCode, KeyModifiers};
+use bubbletea_rs::{KeyCode, KeyModifiers};
 
 impl Model {
     /// Sets the value of the text input.
@@ -222,7 +222,7 @@ impl Model {
         self.focus = true;
         self.cursor.focus().unwrap_or_else(|| {
             // If cursor didn't produce a command, return a resolved no-op command
-            Box::pin(async { None })
+            bubbletea_rs::cmd(std::future::ready(None))
         })
     }
 
@@ -439,7 +439,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::textinput::new;
     /// use bubbletea_rs::{KeyMsg, Model};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// let mut input = new();
     /// input.focus();

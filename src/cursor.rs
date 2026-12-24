@@ -23,7 +23,7 @@
 //! assert!(!view.is_empty());
 //! ```
 
-use bubbletea_rs::{tick, Cmd, Model as BubbleTeaModel, Msg};
+use bubbletea_rs::{msg, tick, Cmd, Model as BubbleTeaModel, Msg};
 use lipgloss_extras::prelude::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -245,9 +245,7 @@ impl BubbleTeaModel for Model {
 
 /// A command to initialize cursor blinking.
 pub fn blink() -> Cmd {
-    tick(Duration::from_millis(0), |_| {
-        Box::new(InitialBlinkMsg) as Msg
-    })
+    msg(InitialBlinkMsg)
 }
 
 /// Create a new cursor model. Equivalent to Model::new().

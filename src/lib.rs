@@ -58,7 +58,7 @@
 //!
 //! ```rust
 //! use bubbletea_widgets::key::{Binding, KeyMap};
-//! use crossterm::event::{KeyCode, KeyModifiers};
+//! use bubbletea_rs::{KeyCode, KeyModifiers};
 //!
 //! // Create key bindings
 //! let confirm = Binding::new(vec![KeyCode::Enter])
@@ -133,7 +133,6 @@
 //! [dependencies]
 //! bubbletea-widgets = "0.2.0"
 //! bubbletea-rs = "0.1.0"
-//! crossterm = "0.29"
 //! ```
 //!
 //! For convenience, you can import the prelude:

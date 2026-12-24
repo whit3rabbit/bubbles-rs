@@ -34,7 +34,7 @@
 //! ```
 
 use crate::key;
-use crossterm::event::KeyCode;
+use bubbletea_rs::KeyCode;
 
 /// Key bindings for list navigation, filtering, help, and exit actions.
 #[derive(Debug, Clone)]

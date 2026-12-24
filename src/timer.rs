@@ -762,10 +762,7 @@ impl Model {
     ///
     /// This method matches Go's `Running()` method exactly for compatibility.
     pub fn running(&self) -> bool {
-        if self.timedout() || !self.running {
-            return false;
-        }
-        true
+        !self.timedout() && self.running
     }
 
     /// Returns whether the timer has reached zero and expired.
@@ -957,7 +954,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::timer::new;
     /// use bubbletea_rs::{Model as BubbleTeaModel, Cmd, KeyMsg};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     /// use std::time::Duration;
     ///
     /// struct App {
@@ -1059,7 +1056,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::timer::new;
     /// use bubbletea_rs::{Model as BubbleTeaModel, Cmd, KeyMsg};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     /// use std::time::Duration;
     ///
     /// struct PomodoroApp {
@@ -1179,17 +1176,13 @@ impl Model {
             return std::option::Option::None;
         }
         let id = self.id;
-        std::option::Option::Some(bubbletea_tick(Duration::from_nanos(1), move |_| {
-            Box::new(TimeoutMsg { id }) as Msg
-        }))
+        std::option::Option::Some(bubbletea_rs::msg(TimeoutMsg { id }))
     }
 
     /// Internal start/stop command - matches Go's startStop method.
     fn start_stop(&self, running: bool) -> Cmd {
         let id = self.id;
-        bubbletea_tick(Duration::from_nanos(1), move |_| {
-            Box::new(StartStopMsg { id, running }) as Msg
-        })
+        bubbletea_rs::msg(StartStopMsg { id, running })
     }
 
     /// Initializes the timer and returns the command to start its first tick.
@@ -1457,10 +1450,7 @@ impl Model {
             if self.timedout() {
                 // Timer has expired, send TimeoutMsg
                 let id = self.id;
-                return std::option::Option::Some(bubbletea_tick(
-                    Duration::from_nanos(1),
-                    move |_| Box::new(TimeoutMsg { id }) as Msg,
-                ));
+                return std::option::Option::Some(bubbletea_rs::msg(TimeoutMsg { id }));
             }
 
             // Timer still running, continue with next tick

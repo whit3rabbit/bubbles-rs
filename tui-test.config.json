@@ -1,0 +1,59 @@
+{
+  "workspaceRoot": ".",
+  "targets": {
+    "bubbletea-widgets": {
+      "runner": "cargo",
+      "build": [
+        "cargo",
+        "build",
+        "--lib",
+        "--config",
+        "patch.crates-io.bubbletea-rs.path=\"../bubbletea-rs\""
+      ],
+      "launch": [
+        "cargo",
+        "test",
+        "--lib",
+        "--all-features",
+        "--config",
+        "patch.crates-io.bubbletea-rs.path=\"../bubbletea-rs\""
+      ],
+      "test": [
+        "cargo",
+        "test",
+        "--lib",
+        "--all-features",
+        "--config",
+        "patch.crates-io.bubbletea-rs.path=\"../bubbletea-rs\""
+      ]
+    },
+    "filepicker": {
+      "runner": "cargo",
+      "build": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "examples/filepicker/Cargo.toml",
+        "--config",
+        "patch.crates-io.bubbletea-rs.path=\"../bubbletea-rs\""
+      ],
+      "launch": [
+        "examples/filepicker/target/debug/filepicker"
+      ]
+    },
+    "list-default": {
+      "runner": "cargo",
+      "build": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "examples/list-default/Cargo.toml",
+        "--config",
+        "patch.crates-io.bubbletea-rs.path=\"../bubbletea-rs\""
+      ],
+      "launch": [
+        "examples/list-default/target/debug/list-default"
+      ]
+    }
+  }
+}

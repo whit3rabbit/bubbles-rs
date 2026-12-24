@@ -504,8 +504,8 @@ impl Model {
         }
 
         // Obey the maximum line limit
-        if MAX_LINES > 0 && self.value.len() + lines.len() - 1 > MAX_LINES {
-            let allowed_height = (MAX_LINES - self.value.len() + 1).max(0);
+        if MAX_LINES > 0 && self.value.len() + lines.len().saturating_sub(1) > MAX_LINES {
+            let allowed_height = (MAX_LINES + 1).saturating_sub(self.value.len());
             lines.truncate(allowed_height);
         }
 
@@ -1163,7 +1163,7 @@ impl Model {
                 }
 
                 // Add padding
-                s.push_str(&style.computed_text().render(&" ".repeat(padding.max(0))));
+                s.push_str(&style.computed_text().render(&" ".repeat(padding)));
                 s.push('\n');
             }
         }
@@ -1177,7 +1177,7 @@ impl Model {
             let left_gutter = self.end_of_buffer_character.to_string();
             let right_gap_width =
                 self.width().saturating_sub(lipgloss::width(&left_gutter)) + widest_line_number;
-            let right_gap = " ".repeat(right_gap_width.max(0));
+            let right_gap = " ".repeat(right_gap_width);
             s.push_str(
                 &style
                     .computed_end_of_buffer()
@@ -1467,7 +1467,7 @@ impl Model {
 
     /// Extract character from key message for regular text input
     fn extract_character_from_key_msg(&self, key_msg: &bubbletea_rs::KeyMsg) -> Option<char> {
-        use crossterm::event::{KeyCode, KeyModifiers};
+        use bubbletea_rs::{KeyCode, KeyModifiers};
 
         // Only extract printable characters without control modifiers
         // Skip if Control or Alt modifiers are pressed (these are for shortcuts)
@@ -1493,26 +1493,22 @@ impl Model {
 
     /// Create paste command for clipboard integration - port of Go's Paste()
     fn paste_command(&self) -> bubbletea_rs::Cmd {
-        // Use tick with minimal duration to trigger clipboard read
-        bubbletea_rs::tick(
-            std::time::Duration::from_millis(1),
-            |_| match Self::read_clipboard() {
+        bubbletea_rs::cmd(async {
+            Some(match Self::read_clipboard() {
                 Ok(content) => Box::new(PasteMsg(content)) as bubbletea_rs::Msg,
                 Err(err) => Box::new(PasteErrMsg(err)) as bubbletea_rs::Msg,
-            },
-        )
+            })
+        })
     }
 
     /// Read from system clipboard - matches textinput implementation
     fn read_clipboard() -> Result<String, String> {
         #[cfg(feature = "clipboard-support")]
         {
-            use clipboard::{ClipboardContext, ClipboardProvider};
-
             let res: Result<String, String> = (|| {
-                let mut ctx: ClipboardContext = ClipboardProvider::new()
+                let mut ctx = arboard::Clipboard::new()
                     .map_err(|e| format!("Failed to create clipboard context: {}", e))?;
-                ctx.get_contents()
+                ctx.get_text()
                     .map_err(|e| format!("Failed to read clipboard: {}", e))
             })();
             res
@@ -1528,12 +1524,10 @@ impl Model {
     pub fn copy_to_clipboard(&self, text: &str) -> Result<(), String> {
         #[cfg(feature = "clipboard-support")]
         {
-            use clipboard::{ClipboardContext, ClipboardProvider};
-
-            let mut ctx: ClipboardContext = ClipboardProvider::new()
+            let mut ctx = arboard::Clipboard::new()
                 .map_err(|e| format!("Failed to create clipboard context: {}", e))?;
 
-            ctx.set_contents(text.to_string())
+            ctx.set_text(text.to_string())
                 .map_err(|e| format!("Failed to write to clipboard: {}", e))
         }
         #[cfg(not(feature = "clipboard-support"))]

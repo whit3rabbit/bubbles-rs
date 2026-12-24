@@ -128,8 +128,8 @@ use crate::{
     key::{self, KeyMap as KeyMapTrait},
     viewport,
 };
+use bubbletea_rs::KeyCode;
 use bubbletea_rs::{Cmd, KeyMsg, Model as BubbleTeaModel, Msg};
-use crossterm::event::KeyCode;
 use lipgloss_extras::prelude::*;
 use lipgloss_extras::table::Table as LGTable;
 
@@ -475,7 +475,7 @@ impl Default for Styles {
 /// ```rust
 /// use bubbletea_widgets::table::{TableKeyMap, Model, Column};
 /// use bubbletea_widgets::key;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// // Create table with custom key bindings
 /// let mut table = Model::new(vec![Column::new("Data", 20)]);
@@ -813,7 +813,7 @@ pub fn with_styles(s: Styles) -> TableOption {
 /// ```rust
 /// use bubbletea_widgets::table::{Model, with_key_map, TableKeyMap};
 /// use bubbletea_widgets::key;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// let mut custom_keymap = TableKeyMap::default();
 /// custom_keymap.row_up = key::Binding::new(vec![KeyCode::Char('w')])
@@ -1388,7 +1388,7 @@ impl BubbleTeaModel for Model {
     /// ```rust
     /// use bubbletea_widgets::table::{Model, Column};
     /// use bubbletea_rs::{KeyMsg, Model as BubbleTeaModel};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// let mut table = Model::new(vec![Column::new("Data", 20)]);
     ///

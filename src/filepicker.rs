@@ -236,7 +236,7 @@ pub struct FilepickerKeyMap {
 
 impl Default for FilepickerKeyMap {
     fn default() -> Self {
-        use crossterm::event::KeyCode;
+        use bubbletea_rs::KeyCode;
 
         Self {
             go_to_top: key::Binding::new(vec![KeyCode::Char('g')]).with_help("g", "first"),
@@ -346,7 +346,8 @@ impl Default for Styles {
             disabled_selected: Style::new().foreground(Color::from("247")),
             file_size: Style::new()
                 .foreground(Color::from("240"))
-                .width(FILE_SIZE_WIDTH as i32),
+                .width(FILE_SIZE_WIDTH as i32)
+                .align_horizontal(RIGHT),
             empty_directory: Style::new()
                 .foreground(Color::from("240"))
                 .padding_left(PADDING_LEFT as i32),
@@ -807,11 +808,11 @@ impl Model {
     /// // This command can be returned from init() or update()
     /// ```
     pub fn read_dir_cmd(&self) -> Cmd {
-        // Use bubbletea_rs tick with minimal delay to create an immediate command
         let current_dir = self.current_directory.clone();
         let id = self.id;
+        let show_hidden = self.show_hidden;
 
-        bubbletea_rs::tick(std::time::Duration::from_nanos(1), move |_| {
+        bubbletea_rs::cmd(async move {
             let mut entries = Vec::new();
 
             if let Ok(dir_entries) = std::fs::read_dir(&current_dir) {
@@ -823,8 +824,8 @@ impl Model {
                         .unwrap_or("?")
                         .to_string();
 
-                    // Skip hidden files by default (can be configured later)
-                    if name.starts_with('.') {
+                    // Respect the show_hidden setting
+                    if !show_hidden && is_hidden(&path, &name) {
                         continue;
                     }
 
@@ -881,7 +882,7 @@ impl Model {
             // Sort directories first, then files, then alphabetically
             entries.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.cmp(&b.name)));
 
-            Box::new(ReadDirMsg { id, entries }) as Msg
+            Some(Box::new(ReadDirMsg { id, entries }) as Msg)
         })
     }
 }
@@ -1182,6 +1183,7 @@ impl BubbleTeaModel for Model {
                 }
 
                 if self.show_size {
+                    selected_line.push(' ');
                     selected_line.push_str(&format!("{:>width$}", size, width = FILE_SIZE_WIDTH));
                 }
 
@@ -1233,6 +1235,7 @@ impl BubbleTeaModel for Model {
             }
 
             if self.show_size {
+                output.push(' ');
                 output.push_str(&self.styles.file_size.render(&size));
             }
 
@@ -1387,4 +1390,81 @@ fn format_mode(mode: u32) -> String {
 #[cfg(not(unix))]
 fn format_mode(_mode: u32) -> String {
     "----------".to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lipgloss_extras::lipgloss::strip_ansi;
+
+    #[test]
+    fn test_view_separates_permissions_and_right_aligned_size() {
+        let mut picker = Model::new();
+        picker.show_permissions = true;
+        picker.show_size = true;
+        picker.height = 5;
+        picker.min = 0;
+        picker.max = 4;
+        picker.selected = 0;
+        picker.files = vec![
+            FileEntry {
+                name: "selected.txt".to_string(),
+                path: PathBuf::from("/tmp/selected.txt"),
+                is_dir: false,
+                is_symlink: false,
+                size: 416,
+                mode: 0o100644,
+                symlink_target: None,
+            },
+            FileEntry {
+                name: "other_dir".to_string(),
+                path: PathBuf::from("/tmp/other_dir"),
+                is_dir: true,
+                is_symlink: false,
+                size: 416,
+                mode: 0o040700,
+                symlink_target: None,
+            },
+        ];
+
+        let rendered = strip_ansi(&picker.view());
+        let lines: Vec<&str> = rendered.lines().collect();
+        assert!(
+            lines[0].contains("-rw-r--r--    416B selected.txt"),
+            "unexpected selected line: {:?}",
+            lines[0]
+        );
+        assert!(
+            lines[1].contains("drwx------    416B other_dir"),
+            "unexpected non-selected line: {:?}",
+            lines[1]
+        );
+    }
+
+    #[tokio::test]
+    async fn test_read_dir_cmd_respects_show_hidden() {
+        let base =
+            std::env::temp_dir().join(format!("bubbletea_widgets_fp_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("visible.txt"), b"hi").unwrap();
+        std::fs::write(base.join(".hidden.txt"), b"sh").unwrap();
+
+        let mut picker = Model::new();
+        picker.current_directory = base.clone();
+
+        picker.show_hidden = false;
+        let msg = picker.read_dir_cmd().await.expect("expected ReadDirMsg");
+        let read_msg = msg.downcast_ref::<ReadDirMsg>().expect("wrong msg type");
+        let names: Vec<&str> = read_msg.entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec!["visible.txt"]);
+
+        picker.show_hidden = true;
+        let msg = picker.read_dir_cmd().await.expect("expected ReadDirMsg");
+        let read_msg = msg.downcast_ref::<ReadDirMsg>().expect("wrong msg type");
+        let names: Vec<&str> = read_msg.entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec![".hidden.txt", "visible.txt"]);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

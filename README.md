@@ -194,7 +194,7 @@ Non-visual key binding management with help text generation and matching utiliti
 ```rust
 use bubbletea_widgets::key::{new_binding, with_keys_str, with_help, matches};
 use bubbletea_rs::KeyMsg;
-use crossterm::event::{KeyCode, KeyModifiers};
+use bubbletea_rs::{KeyCode, KeyModifiers};
 
 let save = new_binding(vec![
     with_keys_str(&["ctrl+s", "f2"]),

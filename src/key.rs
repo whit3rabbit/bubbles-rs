@@ -5,7 +5,7 @@
 //! alternative to string-based key matching.
 
 use bubbletea_rs::KeyMsg;
-use crossterm::event::{KeyCode, KeyModifiers};
+use bubbletea_rs::{KeyCode, KeyModifiers};
 
 /// Represents a specific key press, combining a `KeyCode` and `KeyModifiers`.
 ///
@@ -16,7 +16,7 @@ use crossterm::event::{KeyCode, KeyModifiers};
 ///
 /// ```rust
 /// use bubbletea_widgets::key::KeyPress;
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// // Create a Ctrl+C key press
 /// let ctrl_c = KeyPress {
@@ -47,7 +47,7 @@ pub struct KeyPress {
 ///
 /// ```rust
 /// use bubbletea_widgets::key::KeyPress;
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// let save_key: KeyPress = (KeyCode::Char('s'), KeyModifiers::CONTROL).into();
 /// let quit_key: KeyPress = (KeyCode::Char('q'), KeyModifiers::CONTROL).into();
@@ -67,7 +67,7 @@ impl From<(KeyCode, KeyModifiers)> for KeyPress {
 ///
 /// ```rust
 /// use bubbletea_widgets::key::KeyPress;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// let enter_key: KeyPress = KeyCode::Enter.into();
 /// let up_arrow: KeyPress = KeyCode::Up.into();
@@ -170,7 +170,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// // Binding with multiple keys, some with modifiers
     /// let save_binding = Binding::new(vec![
@@ -231,7 +231,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let binding = Binding::new(vec![KeyCode::Enter])
     ///     .with_help("enter", "Confirm selection");
@@ -256,7 +256,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let disabled_binding = Binding::new(vec![KeyCode::F(1)])
     ///     .with_enabled(false);
@@ -275,7 +275,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let disabled_binding = Binding::new(vec![KeyCode::F(1)])
     ///     .with_disabled();
@@ -317,7 +317,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let mut binding = Binding::new::<&str>(vec![]);
     /// binding.set_keys(vec![KeyCode::Enter, KeyCode::Char(' ')]);
@@ -332,7 +332,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let binding = Binding::new(vec![KeyCode::Enter]);
     /// let keys = binding.keys();
@@ -353,7 +353,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let mut binding = Binding::new(vec![KeyCode::Enter]);
     /// binding.set_help("enter", "Confirm selection");
@@ -371,7 +371,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let binding = Binding::new(vec![KeyCode::Enter])
     ///     .with_help("enter", "Confirm selection");
@@ -392,7 +392,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let binding = Binding::new(vec![KeyCode::Enter]);
     /// assert!(binding.enabled());
@@ -417,7 +417,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let mut binding = Binding::new(vec![KeyCode::F(1)]);
     /// binding.set_enabled(false);
@@ -436,7 +436,7 @@ impl Binding {
     ///
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let mut binding = Binding::new(vec![KeyCode::Enter])
     ///     .with_help("enter", "Confirm");
@@ -469,7 +469,7 @@ impl Binding {
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
     /// use bubbletea_rs::KeyMsg;
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// let binding = Binding::new(vec![(KeyCode::Char('s'), KeyModifiers::CONTROL)]);
     ///
@@ -508,7 +508,7 @@ impl Binding {
     /// ```rust
     /// use bubbletea_widgets::key::Binding;
     /// use bubbletea_rs::KeyMsg;
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// let save = Binding::new(vec![(KeyCode::Char('s'), KeyModifiers::CONTROL)]);
     /// let quit = Binding::new(vec![(KeyCode::Char('q'), KeyModifiers::CONTROL)]);
@@ -541,7 +541,7 @@ impl Binding {
 ///
 /// ```rust
 /// use bubbletea_widgets::key::{KeyMap, Binding};
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// struct MyComponent {
 ///     save: Binding,
@@ -594,7 +594,7 @@ pub trait KeyMap {
 /// ```rust
 /// use bubbletea_widgets::key::{matches, Binding};
 /// use bubbletea_rs::KeyMsg;
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// let save = Binding::new(vec![(KeyCode::Char('s'), KeyModifiers::CONTROL)]);
 /// let quit = Binding::new(vec![(KeyCode::Char('q'), KeyModifiers::CONTROL)]);
@@ -686,7 +686,7 @@ pub fn with_keys_str(keys: &[&str]) -> BindingOpt {
 /// ```rust
 /// use bubbletea_widgets::key::{matches_binding, Binding};
 /// use bubbletea_rs::KeyMsg;
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// let binding = Binding::new(vec![(KeyCode::Char('s'), KeyModifiers::CONTROL)]);
 /// let ctrl_s = KeyMsg {
@@ -713,7 +713,7 @@ pub fn matches_binding(key_msg: &KeyMsg, binding: &Binding) -> bool {
 ///
 /// ```rust
 /// use bubbletea_widgets::key::{new_binding, with_keys, with_help};
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// let binding = new_binding(vec![
 ///     with_keys(vec![
@@ -815,7 +815,7 @@ pub fn with_disabled() -> BindingOpt {
 ///
 /// ```rust
 /// use bubbletea_widgets::key::parse_key_string;
-/// use crossterm::event::{KeyCode, KeyModifiers};
+/// use bubbletea_rs::{KeyCode, KeyModifiers};
 ///
 /// let enter = parse_key_string("enter");
 /// let ctrl_c = parse_key_string("ctrl+c");

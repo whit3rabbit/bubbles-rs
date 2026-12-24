@@ -30,7 +30,7 @@
 //! ```
 
 use crate::key::{self, KeyPress};
-use crossterm::event::{KeyCode, KeyModifiers};
+use bubbletea_rs::{KeyCode, KeyModifiers};
 use lipgloss_extras::prelude::*;
 
 /// Complete KeyMap for textarea component - direct port from Go

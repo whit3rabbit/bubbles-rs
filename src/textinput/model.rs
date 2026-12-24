@@ -269,25 +269,23 @@ pub fn blink() -> Cmd {
 /// - The clipboard contains non-text data
 /// - System clipboard permissions are denied
 pub fn paste() -> Cmd {
-    use bubbletea_rs::tick as bubbletea_tick;
-    bubbletea_tick(Duration::from_nanos(1), |_| {
+    bubbletea_rs::cmd(async {
         #[cfg(feature = "clipboard-support")]
         {
-            use clipboard::{ClipboardContext, ClipboardProvider};
             let res: Result<String, String> = (|| {
-                let mut ctx: ClipboardContext = ClipboardProvider::new()
+                let mut ctx = arboard::Clipboard::new()
                     .map_err(|e| format!("Failed to create clipboard context: {}", e))?;
-                ctx.get_contents()
+                ctx.get_text()
                     .map_err(|e| format!("Failed to read clipboard: {}", e))
             })();
             match res {
-                Ok(s) => Box::new(PasteMsg(s)) as Msg,
-                Err(e) => Box::new(PasteErrMsg(e)) as Msg,
+                Ok(s) => Some(Box::new(PasteMsg(s)) as Msg),
+                Err(e) => Some(Box::new(PasteErrMsg(e)) as Msg),
             }
         }
         #[cfg(not(feature = "clipboard-support"))]
         {
-            Box::new(PasteErrMsg("Clipboard support not enabled".to_string())) as Msg
+            Some(Box::new(PasteErrMsg("Clipboard support not enabled".to_string())) as Msg)
         }
     })
 }

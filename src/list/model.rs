@@ -492,11 +492,9 @@ impl<I: Item + Send + Sync + 'static> Model<I> {
             }
 
             let available_height = self.height.saturating_sub(header_height + footer_height);
-            let items_per_page = if item_height > 0 {
-                (available_height / item_height).max(1)
-            } else {
-                5 // Match Go version default
-            };
+            let items_per_page = available_height
+                .checked_div(item_height)
+                .map_or(5, |n| n.max(1));
 
             self.per_page = items_per_page;
             self.paginator.set_per_page(items_per_page);

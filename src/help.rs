@@ -20,7 +20,7 @@
 //! ```rust
 //! use bubbletea_widgets::help::{Model, KeyMap};
 //! use bubbletea_widgets::key::Binding;
-//! use crossterm::event::KeyCode;
+//! use bubbletea_rs::KeyCode;
 //!
 //! // Create key bindings for your application
 //! let quit_key = Binding::new(vec![KeyCode::Char('q')])
@@ -95,7 +95,7 @@ use lipgloss_extras::prelude::*;
 /// ```rust
 /// use bubbletea_widgets::help::KeyMap;
 /// use bubbletea_widgets::key::Binding;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// struct TextEditor {
 ///     save_key: Binding,
@@ -349,7 +349,7 @@ impl Default for Styles {
 /// ```rust
 /// use bubbletea_widgets::help::{Model, KeyMap};
 /// use bubbletea_widgets::key::Binding;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// // Create key bindings
 /// let quit_binding = Binding::new(vec![KeyCode::Char('q')])
@@ -589,7 +589,7 @@ impl Model {
     /// ```rust
     /// # use bubbletea_widgets::help::Model;
     /// # use bubbletea_rs::{Msg, Model as BubbleTeaModel, KeyMsg};
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// # struct MyApp { help: Model }
     /// # impl bubbletea_widgets::help::KeyMap for MyApp {
     /// #   fn short_help(&self) -> Vec<&bubbletea_widgets::key::Binding> { vec![] }
@@ -661,7 +661,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::help::{Model, KeyMap};
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// struct MyApp {
     ///     quit_key: Binding,
@@ -687,7 +687,7 @@ impl Model {
     /// ```rust
     /// # use bubbletea_widgets::help::{Model, KeyMap};
     /// # use bubbletea_widgets::key::Binding;
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// # struct MyApp { quit_key: Binding }
     /// # impl KeyMap for MyApp {
     /// #     fn short_help(&self) -> Vec<&bubbletea_widgets::key::Binding> { vec![&self.quit_key] }
@@ -754,7 +754,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::help::Model;
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let help = Model::new();
     /// let quit_binding = Binding::new(vec![KeyCode::Char('q')]).with_help("q", "quit");
@@ -768,7 +768,7 @@ impl Model {
     /// ```rust
     /// # use bubbletea_widgets::help::Model;
     /// # use bubbletea_widgets::key::Binding;
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// let help = Model::new().with_width(20); // Very narrow
     /// let quit_binding = Binding::new(vec![KeyCode::Char('q')]).with_help("q", "quit");
     /// let help_binding = Binding::new(vec![KeyCode::Char('?')]).with_help("?", "help");
@@ -877,7 +877,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::help::Model;
     /// use bubbletea_widgets::key::Binding;
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// let help = Model::new();
     ///
@@ -905,7 +905,7 @@ impl Model {
     /// ```rust
     /// # use bubbletea_widgets::help::Model;
     /// # use bubbletea_widgets::key::Binding;
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// let help = Model {
     ///     full_separator: "  |  ".to_string(), // Custom column separator
     ///     ..Model::new()
@@ -924,7 +924,7 @@ impl Model {
     /// ```rust
     /// # use bubbletea_widgets::help::Model;
     /// # use bubbletea_widgets::key::Binding;
-    /// # use crossterm::event::KeyCode;
+    /// # use bubbletea_rs::KeyCode;
     /// let help = Model::new().with_width(40); // Narrow width
     /// let first_key = Binding::new(vec![KeyCode::Char('1')]).with_help("1", "first");
     /// let second_key = Binding::new(vec![KeyCode::Char('2')]).with_help("2", "second");
@@ -1121,7 +1121,7 @@ impl Model {
 /// ```rust
 /// # use bubbletea_widgets::help::should_render_column;
 /// # use bubbletea_widgets::key::Binding;
-/// # use crossterm::event::KeyCode;
+/// # use bubbletea_rs::KeyCode;
 /// // In a text editor, cut/copy might be disabled when no text is selected
 /// let cut_key = Binding::new(vec![KeyCode::Char('x')])
 ///     .with_help("x", "cut")
@@ -1139,7 +1139,7 @@ impl Model {
 /// ```rust
 /// # use bubbletea_widgets::help::should_render_column;
 /// # use bubbletea_widgets::key::Binding;
-/// # use crossterm::event::KeyCode;
+/// # use bubbletea_rs::KeyCode;
 /// // Advanced features might be disabled for beginners
 /// let basic_key = Binding::new(vec![KeyCode::Char('s')])
 ///     .with_help("s", "save"); // Always enabled
@@ -1177,7 +1177,7 @@ impl Model {
 /// ```rust
 /// use bubbletea_widgets::help::should_render_column;
 /// use bubbletea_widgets::key::Binding;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// let save_key = Binding::new(vec![KeyCode::Char('s')]).with_help("s", "save");
 /// let quit_key = Binding::new(vec![KeyCode::Char('q')]).with_help("q", "quit");
@@ -1190,7 +1190,7 @@ impl Model {
 /// ```rust
 /// # use bubbletea_widgets::help::should_render_column;
 /// # use bubbletea_widgets::key::Binding;
-/// # use crossterm::event::KeyCode;
+/// # use bubbletea_rs::KeyCode;
 /// let disabled1 = Binding::new(vec![KeyCode::F(1)]).with_disabled();
 /// let disabled2 = Binding::new(vec![KeyCode::F(2)]).with_disabled();
 ///
@@ -1202,7 +1202,7 @@ impl Model {
 /// ```rust
 /// # use bubbletea_widgets::help::should_render_column;
 /// # use bubbletea_widgets::key::Binding;
-/// # use crossterm::event::KeyCode;
+/// # use bubbletea_rs::KeyCode;
 /// let enabled = Binding::new(vec![KeyCode::Enter]).with_help("enter", "select");
 /// let disabled = Binding::new(vec![KeyCode::Delete]).with_disabled();
 ///

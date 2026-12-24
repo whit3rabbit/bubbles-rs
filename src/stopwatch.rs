@@ -668,7 +668,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::stopwatch::{new, Model as StopwatchModel};
     /// use bubbletea_rs::{KeyMsg, Cmd, Msg};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// fn handle_keypress(stopwatch: &StopwatchModel, key: KeyMsg) -> Option<Cmd> {
     ///     match key.key {
@@ -695,9 +695,7 @@ impl Model {
     /// processed by the `update()` method to change the stopwatch state.
     pub fn start(&self) -> Cmd {
         let id = self.id;
-        bubbletea_tick(Duration::from_nanos(1), move |_| {
-            Box::new(StartStopMsg { id, running: true }) as Msg
-        })
+        bubbletea_rs::msg(StartStopMsg { id, running: true })
     }
 
     /// Generates a command to stop/pause the stopwatch.
@@ -726,7 +724,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::stopwatch::{new, Model as StopwatchModel};
     /// use bubbletea_rs::{KeyMsg, Cmd};
-    /// use crossterm::event::KeyCode;
+    /// use bubbletea_rs::KeyCode;
     ///
     /// fn handle_spacebar(stopwatch: &StopwatchModel) -> Cmd {
     ///     if stopwatch.running() {
@@ -759,9 +757,7 @@ impl Model {
     /// ```
     pub fn stop(&self) -> Cmd {
         let id = self.id;
-        bubbletea_tick(Duration::from_nanos(1), move |_| {
-            Box::new(StartStopMsg { id, running: false }) as Msg
-        })
+        bubbletea_rs::msg(StartStopMsg { id, running: false })
     }
 
     /// Generates a command to toggle the stopwatch's running state.
@@ -792,7 +788,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::stopwatch::{new, Model as StopwatchModel};
     /// use bubbletea_rs::{KeyMsg, Cmd};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// fn handle_key(stopwatch: &StopwatchModel, key: KeyMsg) -> Option<Cmd> {
     ///     match key.key {
@@ -870,7 +866,7 @@ impl Model {
     /// ```rust
     /// use bubbletea_widgets::stopwatch::{new, Model as StopwatchModel};
     /// use bubbletea_rs::{KeyMsg, Cmd};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// fn handle_key(stopwatch: &StopwatchModel, key: KeyMsg) -> Option<Cmd> {
     ///     match key.key {
@@ -897,9 +893,7 @@ impl Model {
     /// - Preparation for new timing session
     pub fn reset(&self) -> Cmd {
         let id = self.id;
-        bubbletea_tick(Duration::from_nanos(1), move |_| {
-            Box::new(ResetMsg { id }) as Msg
-        })
+        bubbletea_rs::msg(ResetMsg { id })
     }
 
     /// Processes messages and updates the stopwatch state.

@@ -65,8 +65,8 @@
 
 use bubbletea_rs::{tick as bubbletea_tick, Cmd, Model as BubbleTeaModel, Msg};
 use lipgloss_extras::prelude::*;
-use once_cell::sync::Lazy;
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::LazyLock;
 use std::time::Duration;
 
 // Internal ID management for spinner instances
@@ -142,7 +142,7 @@ impl Spinner {
 // Predefined spinner styles matching the Go implementation exactly
 
 /// Line spinner - matches Go's Line constant
-pub static LINE: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static LINE: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "|".to_string(),
         "/".to_string(),
@@ -153,7 +153,7 @@ pub static LINE: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Dot spinner - matches Go's Dot constant  
-pub static DOT: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static DOT: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "⣾ ".to_string(),
         "⣽ ".to_string(),
@@ -168,7 +168,7 @@ pub static DOT: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// MiniDot spinner - matches Go's MiniDot constant
-pub static MINI_DOT: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static MINI_DOT: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "⠋".to_string(),
         "⠙".to_string(),
@@ -185,7 +185,7 @@ pub static MINI_DOT: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Jump spinner - matches Go's Jump constant
-pub static JUMP: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static JUMP: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "⢄".to_string(),
         "⢂".to_string(),
@@ -199,7 +199,7 @@ pub static JUMP: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Pulse spinner - matches Go's Pulse constant
-pub static PULSE: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static PULSE: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "█".to_string(),
         "▓".to_string(),
@@ -210,7 +210,7 @@ pub static PULSE: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Points spinner - matches Go's Points constant
-pub static POINTS: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static POINTS: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "∙∙∙".to_string(),
         "●∙∙".to_string(),
@@ -221,13 +221,13 @@ pub static POINTS: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Globe spinner - matches Go's Globe constant
-pub static GLOBE: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static GLOBE: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec!["🌍".to_string(), "🌎".to_string(), "🌏".to_string()],
     fps: Duration::from_millis(250), // time.Second / 4
 });
 
 /// Moon spinner - matches Go's Moon constant
-pub static MOON: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static MOON: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "🌑".to_string(),
         "🌒".to_string(),
@@ -242,13 +242,13 @@ pub static MOON: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Monkey spinner - matches Go's Monkey constant
-pub static MONKEY: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static MONKEY: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec!["🙈".to_string(), "🙉".to_string(), "🙊".to_string()],
     fps: Duration::from_millis(333), // time.Second / 3
 });
 
 /// Meter spinner - matches Go's Meter constant
-pub static METER: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static METER: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "▱▱▱".to_string(),
         "▰▱▱".to_string(),
@@ -262,7 +262,7 @@ pub static METER: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Hamburger spinner - matches Go's Hamburger constant  
-pub static HAMBURGER: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static HAMBURGER: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "☱".to_string(),
         "☲".to_string(),
@@ -273,7 +273,7 @@ pub static HAMBURGER: Lazy<Spinner> = Lazy::new(|| Spinner {
 });
 
 /// Ellipsis spinner - matches Go's Ellipsis constant
-pub static ELLIPSIS: Lazy<Spinner> = Lazy::new(|| Spinner {
+pub static ELLIPSIS: LazyLock<Spinner> = LazyLock::new(|| Spinner {
     frames: vec![
         "".to_string(),
         ".".to_string(),

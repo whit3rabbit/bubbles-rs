@@ -143,8 +143,8 @@
 //! - `visible_lines()`: Currently displayed content
 
 use crate::key::{self, KeyMap as KeyMapTrait};
+use bubbletea_rs::KeyCode;
 use bubbletea_rs::{Cmd, KeyMsg, Model as BubbleTeaModel, Msg};
-use crossterm::event::KeyCode;
 use lipgloss_extras::lipgloss::width as lg_width;
 use lipgloss_extras::prelude::*;
 use unicode_width::UnicodeWidthChar;
@@ -173,7 +173,7 @@ const SPACEBAR: char = ' ';
 /// ```rust
 /// use bubbletea_widgets::viewport::{ViewportKeyMap, Model};
 /// use bubbletea_widgets::key;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// // Use default key bindings
 /// let mut viewport = Model::new(80, 24);
@@ -212,7 +212,7 @@ const SPACEBAR: char = ' ';
 /// ```rust
 /// use bubbletea_widgets::viewport::ViewportKeyMap;
 /// use bubbletea_widgets::key;
-/// use crossterm::event::KeyCode;
+/// use bubbletea_rs::KeyCode;
 ///
 /// let mut keymap = ViewportKeyMap::default();
 ///
@@ -2165,7 +2165,7 @@ impl BubbleTeaModel for Model {
     /// ```rust
     /// use bubbletea_widgets::viewport::Model;
     /// use bubbletea_rs::{Model as BubbleTeaModel, KeyMsg};
-    /// use crossterm::event::{KeyCode, KeyModifiers};
+    /// use bubbletea_rs::{KeyCode, KeyModifiers};
     ///
     /// let mut viewport = Model::default();
     /// viewport.set_content("Line 1\nLine 2\nLine 3\nLine 4\nLine 5");

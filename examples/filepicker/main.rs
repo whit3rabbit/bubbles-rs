@@ -63,8 +63,8 @@ impl FilePickerModel {
 
 impl Model for FilePickerModel {
     fn init() -> (Self, Option<Cmd>) {
-        // Create and configure the filepicker using the standard init pattern
-        let (mut fp_model, init_cmd) = filepicker::Model::init();
+        // Create and configure the filepicker before scheduling the initial directory read
+        let mut fp_model = filepicker::Model::new();
 
         // Configure the filepicker to match the Go version
         fp_model.file_allowed = true;
@@ -82,16 +82,17 @@ impl Model for FilePickerModel {
         fp_model.show_permissions = true;
         fp_model.show_size = true;
 
-        // Set height to show multiple entries (like the Go version)
+        // Set fixed height so the "Pick a file:" header stays visible on 80x24 terminals
         fp_model.set_height(15);
-        fp_model.auto_height = true;
+        fp_model.auto_height = false;
 
         // Set the starting directory on the model itself (avoid changing process CWD)
         if let Ok(home_dir) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
             fp_model.current_directory = std::path::PathBuf::from(home_dir);
-            // Re-read directory after changing the path
-            fp_model.read_dir();
         }
+
+        let read_dir_cmd = fp_model.read_dir_cmd();
+        let window_size_cmd = bubbletea_rs::window_size();
 
         let model = Self {
             filepicker: fp_model,
@@ -101,17 +102,10 @@ impl Model for FilePickerModel {
             keys: KeyBindings::default(),
         };
 
-        // Send a window size command to initialize the viewport properly
-        let window_size_cmd = bubbletea_rs::window_size();
-
-        if let Some(init_cmd) = init_cmd {
-            (
-                model,
-                Some(bubbletea_rs::batch(vec![init_cmd, window_size_cmd])),
-            )
-        } else {
-            (model, Some(window_size_cmd))
-        }
+        (
+            model,
+            Some(bubbletea_rs::batch(vec![read_dir_cmd, window_size_cmd])),
+        )
     }
 
     fn update(&mut self, msg: Msg) -> Option<Cmd> {
