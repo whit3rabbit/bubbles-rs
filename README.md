@@ -13,9 +13,9 @@ Add `bubbletea-widgets` to your `Cargo.toml` dependencies. You will also need `b
 
 ```toml
 [dependencies]
-bubbletea-rs = "0.1.0"
-bubbletea-widgets = "0.2.0"
-lipgloss-extras = { version = "0.1.2", features = ["full"] }
+bubbletea-rs = "0.2.0"
+bubbletea-widgets = "0.3.0"
+lipgloss-extras = { version = "0.1.3", features = ["full"] }
 ```
 
 `default = []`. To enable system clipboard support (`arboard`) in `TextInput` and `TextArea`, opt in with `features = ["clipboard-support"]`.

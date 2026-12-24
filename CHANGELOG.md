@@ -4,9 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Changed
+- Requires `bubbletea-rs` 0.2
 - Reduced normal dependencies by removing unused `crossterm`, `once_cell`, `unicode-segmentation`, `strip-ansi-escapes`, and `libc` direct dependencies
-- Switched `lipgloss-extras` to `0.1.2` with `default-features = false, features = ["tables"]`
+- Switched `lipgloss-extras` to `0.1.3` with `default-features = false, features = ["tables"]`
 - Made `clipboard-support` opt-in (`default = []`) and replaced unmaintained `clipboard 0.5` (which pulled in vulnerable `xcb 0.8.2`, `RUSTSEC-2021-0019` / `RUSTSEC-2022-0056`) with `arboard 3.7` (`default-features = false`)
 - Replaced `once_cell::sync::Lazy` with `std::sync::LazyLock` in `spinner`
 - Replaced `crossterm::event::{KeyCode, KeyModifiers}` imports and doctests with `bubbletea_rs::{KeyCode, KeyModifiers}`

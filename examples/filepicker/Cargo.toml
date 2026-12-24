@@ -9,6 +9,6 @@ name = "filepicker"
 path = "main.rs"
 
 [dependencies]
-bubbletea-rs = "0.1.0"
+bubbletea-rs = "0.2.0"
 bubbletea-widgets = { path = "../.." }
 tokio = { version = "1.55", features = ["rt-multi-thread", "macros"] }
