@@ -1250,7 +1250,7 @@ impl Model {
 
         let row_vecs: Vec<Vec<String>> = self.rows.iter().map(|r| r.cells.clone()).collect();
         tbl = tbl.rows(row_vecs);
-        tbl.to_string()
+        tbl.render()
     }
 
     fn rebuild_viewport_content(&mut self) {
@@ -1289,7 +1289,7 @@ impl Model {
         let row_vecs: Vec<Vec<String>> = self.rows.iter().map(|r| r.cells.clone()).collect();
         tbl = tbl.rows(row_vecs);
 
-        let rendered = tbl.to_string();
+        let rendered = tbl.render();
         let lines: Vec<String> = rendered.split('\n').map(|s| s.to_string()).collect();
         self.viewport.set_content_lines(lines);
 

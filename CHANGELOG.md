@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 - `textarea`: prevented potential `usize` underflow when pasting beyond `MAX_LINES`
 - `textarea`: fixed unbounded memory leak in `MemoizedWrap` by backing it with a capacity-enforcing O(1) amortized LRU `MemoCache` (including `capacity == 0` guard and queue compaction)
 - `filepicker`: bounded internal navigation history stacks (`MAX_NAV_STACK_DEPTH = 1024`) to prevent unbounded growth on symlink cycles
+- `table`: called `LGTable::render()` instead of `to_string()` so boxed style closures are preserved and table data is not cloned on render
 - Cleared all clippy warnings across `list`, `textarea`, and `timer`
 
 ## [0.2.0] - 2026-12-23
