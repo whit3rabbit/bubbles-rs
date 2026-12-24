@@ -14,7 +14,7 @@ name = "bubbletea_widgets"
 path = "src/lib.rs"
 
 [package.metadata.docs.rs]
-# Disable clipboard feature for docs.rs builds to avoid xcb dependency issues
+# Build default features on docs.rs (clipboard-support is opt-in)
 features = []
 no-default-features = true
 

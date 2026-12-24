@@ -135,6 +135,9 @@
 //! bubbletea-rs = "0.1.0"
 //! ```
 //!
+//! `default = []`. System clipboard support (`arboard`) for `TextInput` and
+//! `TextArea` is opt-in via the `clipboard-support` feature.
+//!
 //! For convenience, you can import the prelude:
 //!
 //! ```rust

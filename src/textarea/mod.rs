@@ -1520,7 +1520,10 @@ impl Model {
         }
     }
 
-    /// Copy text to system clipboard
+    /// Copy text to system clipboard.
+    ///
+    /// Requires the opt-in `clipboard-support` feature (`default = []`, powered
+    /// by `arboard`). Returns `Err` when the feature is disabled.
     pub fn copy_to_clipboard(&self, text: &str) -> Result<(), String> {
         #[cfg(feature = "clipboard-support")]
         {

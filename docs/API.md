@@ -37,6 +37,8 @@ bubbletea-rs = "0.1.0"
 lipgloss-extras = { version = "0.1.2", features = ["full"] }
 ```
 
+`default = []`. To enable system clipboard support (`arboard`) in `TextInput` and `TextArea`, opt in with `features = ["clipboard-support"]`.
+
 The `prelude` module re-exports the most commonly used items for convenience.
 
 ```rust
@@ -74,16 +76,17 @@ manage_focus(&mut input);
 
 ### Key Bindings: The `key` Module
 
-The `key` module provides a robust, type-safe system for managing keybindings that serves as a higher-level alternative to using `crossterm::event` directly. It allows you to define semantic actions (like "move up") and associate them with multiple physical key presses (e.g., the `up` arrow and `k`). This is essential for building accessible applications and for generating help views with the `Help` component.
+The `key` module provides a robust, type-safe system for managing keybindings that serves as a higher-level alternative to matching `bubbletea_rs::{KeyCode, KeyModifiers}` directly. It allows you to define semantic actions (like "move up") and associate them with multiple physical key presses (e.g., the `up` arrow and `k`). This is essential for building accessible applications and for generating help views with the `Help` component.
 
-**⭐ Recommended Approach**: Use the `key` module's binding system instead of raw `crossterm::event::KeyCode` matching for better maintainability, help integration, and consistent key handling patterns across your application.
+> `bubbletea-rs` re-exports `KeyCode` and `KeyModifiers`, so you do not need a direct `crossterm` dependency.
 
-#### Why Use the Key API Instead of Crossterm Directly?
+**⭐ Recommended Approach**: Use the `key` module's binding system instead of raw `bubbletea_rs::KeyCode` matching for better maintainability, help integration, and consistent key handling patterns across your application.
 
-**Traditional Crossterm Approach** (❌ Not Recommended):
+#### Why Use the Key API Instead of Raw Key Matching?
+
+**Manual Key Matching Approach** (❌ Not Recommended):
 ```rust
-use crossterm::event::{KeyCode, KeyModifiers, KeyEvent};
-use bubbletea_rs::{KeyMsg, Msg};
+use bubbletea_rs::{KeyCode, KeyModifiers, KeyMsg, Msg};
 
 // Manual key matching - brittle and hard to maintain
 fn handle_input(&mut self, msg: &Msg) {
@@ -177,7 +180,7 @@ The `KeyPress` struct represents a specific key press combining a `KeyCode` and 
 
 ```rust
 use bubbletea_widgets::key::KeyPress;
-use crossterm::event::{KeyCode, KeyModifiers};
+use bubbletea_rs::{KeyCode, KeyModifiers};
 
 // From tuple
 let ctrl_c: KeyPress = (KeyCode::Char('c'), KeyModifiers::CONTROL).into();
@@ -547,6 +550,8 @@ impl BubbleTeaModel for App {
 
 A single-line text input field, similar to `<input type="text">`. Implements the `Component` trait.
 
+> **Note**: Clipboard paste uses `arboard` and requires the opt-in `clipboard-support` feature (`default = []`).
+
 #### Creating a TextInput
 
 **`textinput::new() -> Model`**
@@ -606,6 +611,8 @@ impl BubbleTeaModel for App {
 ### TextArea
 
 A multi-line text input field that supports soft-wrapping, scrolling, and line numbers. Implements the `Component` trait.
+
+> **Note**: Clipboard paste/copy uses `arboard` and requires the opt-in `clipboard-support` feature (`default = []`).
 
 #### Creating a TextArea
 
@@ -1420,7 +1427,8 @@ Message type for directory reading operations.
 - **Configurable filtering**: Custom functions for file and directory validation
 - **Responsive sizing**: Auto-height with min/max constraints
 - **Permission display**: Optional file permission information
-- **Size display**: Optional file size formatting
+- **Size display**: Optional right-aligned file size formatting (`Styles::file_size`), separated from permissions by a space
+- **Hidden files**: `read_dir_cmd()` respects `show_hidden` using cross-platform hidden-file detection
 
 #### Usage Example
 

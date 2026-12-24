@@ -246,6 +246,9 @@ pub fn blink() -> Cmd {
 /// This command reads the current clipboard contents and sends a paste message
 /// that can be handled by the text input's `update()` method.
 ///
+/// Requires the opt-in `clipboard-support` feature (`default = []`, powered by
+/// `arboard`). When disabled, it emits a `PasteErrMsg`.
+///
 /// # Returns
 ///
 /// A `Cmd` that will attempt to read from clipboard and send either:

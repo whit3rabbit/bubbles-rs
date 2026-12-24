@@ -18,6 +18,8 @@ bubbletea-widgets = "0.2.0"
 lipgloss-extras = { version = "0.1.2", features = ["full"] }
 ```
 
+`default = []`. To enable system clipboard support (`arboard`) in `TextInput` and `TextArea`, opt in with `features = ["clipboard-support"]`.
+
 > **Note**: This repository is named `bubbles-rs` for historical reasons, but the package name on crates.io is `bubbletea-widgets`. The original `bubbles-rs` name was already taken by another TUI framework. Always use `bubbletea-widgets` when adding this crate to your dependencies.
 
 ## Components
@@ -29,7 +31,7 @@ and option-style configuration.
 
 ```rust
 use bubbletea_widgets::spinner::{new, with_spinner, with_style, DOT};
-use lipgloss::{Style, Color};
+use lipgloss_extras::lipgloss::{Style, Color};
 
 let sp = new(&[
     with_spinner(DOT.clone()),
